@@ -70,6 +70,7 @@ export interface RoundInput {
   changedTopic?: boolean;
   shortAnswer?: boolean;
   rushedRound?: boolean;
+  turnDurationSeconds?: number;
 }
 
 export interface HistoryItem {
@@ -80,6 +81,9 @@ export interface HistoryItem {
   effects: Effect[];
   roundInput: RoundInput;
   createdAt: string;
+  turnStartedAt: string;
+  turnEndedAt: string;
+  turnDurationSeconds: number;
 }
 
 export interface GameSession {
@@ -91,6 +95,7 @@ export interface GameSession {
   players: Player[];
   familyResources: ResourceMap;
   history: HistoryItem[];
+  currentTurnStartedAt: string;
 }
 export interface QuestionnaireOption {
   id: string;

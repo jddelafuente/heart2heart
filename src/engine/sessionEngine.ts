@@ -1,6 +1,3 @@
-import { updateTraits } from "./profileEngine";
-
-
 import {
   INITIAL_FAMILY_RESOURCES,
   INITIAL_PLAYER_RESOURCES,
@@ -17,6 +14,7 @@ import type {
 } from "../domain/types";
 import { createId } from "../utils/id";
 import { applyEffects } from "./effectEngine";
+import { updateTraits } from "./profileEngine";
 import {
   calculateInitialCategoryScores,
   calculateInitialTraits,
@@ -46,12 +44,15 @@ export function createSession(
     questionnaireAnswers?: QuestionnaireAnswer[];
   }[]
 ): GameSession {
+  const now = new Date().toISOString();
+
   return {
     id: createId("session"),
-    createdAt: new Date().toISOString(),
+    createdAt: now,
     status: "active",
     roundNumber: 1,
     activePlayerIndex: 0,
+    currentTurnStartedAt: now,
     players: playersInput.map(createPlayer),
     familyResources: { ...INITIAL_FAMILY_RESOURCES },
     history: [],
@@ -80,12 +81,29 @@ export function getOptionById(card: GameCard, optionId: string): CardOption {
   return option;
 }
 
+function getTurnDurationSeconds(startedAt: string, endedAt: string): number {
+  const start = new Date(startedAt).getTime();
+  const end = new Date(endedAt).getTime();
+
+  return Math.max(0, Math.round((end - start) / 1000));
+}
+
+function updatePlayer(session: GameSession, updatedPlayer: Player): GameSession {
+  return {
+    ...session,
+    players: session.players.map((player) =>
+      player.id === updatedPlayer.id ? updatedPlayer : player
+    ),
+  };
+}
+
 function advanceTurn(session: GameSession): GameSession {
   return {
     ...session,
     roundNumber: session.roundNumber + 1,
     activePlayerIndex:
       (session.activePlayerIndex + 1) % session.players.length,
+    currentTurnStartedAt: new Date().toISOString(),
   };
 }
 
@@ -100,44 +118,57 @@ export function resolveCardOption(params: {
   const activePlayer = getActivePlayer(session);
   const option = getOptionById(card, optionId);
 
+  const turnEndedAt = new Date().toISOString();
+
+  const turnDurationSeconds = getTurnDurationSeconds(
+    session.currentTurnStartedAt,
+    turnEndedAt
+  );
+
+  const roundInputWithTime: RoundInput = {
+    ...roundInput,
+    turnDurationSeconds,
+  };
+
   const sessionAfterEffects = applyEffects(
     session,
     option.effects,
     activePlayer.id
   );
 
-
   const updatedActivePlayer = sessionAfterEffects.players.find(
-  (player) => player.id === activePlayer.id
-);
+    (player) => player.id === activePlayer.id
+  );
 
-if (!updatedActivePlayer) {
-  throw new Error("No se encontró el jugador activo.");
-}
+  if (!updatedActivePlayer) {
+    throw new Error("No se encontró el jugador activo.");
+  }
 
-const playerWithUpdatedTraits: Player = {
-  ...updatedActivePlayer,
-  traits: updateTraits(updatedActivePlayer.traits, roundInput),
-};
+  const playerWithUpdatedTraits: Player = {
+    ...updatedActivePlayer,
+    traits: updateTraits(updatedActivePlayer.traits, roundInputWithTime),
+  };
 
-const sessionAfterTraits: GameSession = {
-  ...sessionAfterEffects,
-  players: sessionAfterEffects.players.map((player) =>
-    player.id === playerWithUpdatedTraits.id ? playerWithUpdatedTraits : player
-  ),
-};
-const sessionWithHistory: GameSession = {
-  ...sessionAfterTraits,
+  const sessionAfterTraits = updatePlayer(
+    sessionAfterEffects,
+    playerWithUpdatedTraits
+  );
+
+  const sessionWithHistory: GameSession = {
+    ...sessionAfterTraits,
     history: [
-      ...sessionAfterEffects.history,
+      ...sessionAfterTraits.history,
       {
         roundNumber: session.roundNumber,
         activePlayerId: activePlayer.id,
         cardId: card.id,
         optionId: option.id,
         effects: option.effects,
-        roundInput,
-        createdAt: new Date().toISOString(),
+        roundInput: roundInputWithTime,
+        turnStartedAt: session.currentTurnStartedAt,
+        turnEndedAt,
+        turnDurationSeconds,
+        createdAt: turnEndedAt,
       },
     ],
   };
@@ -145,5 +176,12 @@ const sessionWithHistory: GameSession = {
   return {
     session: advanceTurn(sessionWithHistory),
     feedback: option.feedback ?? "",
+    turnDurationSeconds,
+  };
+}
+export function resetTurnTimer(session: GameSession): GameSession {
+  return {
+    ...session,
+    currentTurnStartedAt: new Date().toISOString(),
   };
 }

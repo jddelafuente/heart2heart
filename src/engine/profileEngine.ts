@@ -14,6 +14,7 @@ export function calculateAC(input: RoundInput): number {
 export function calculateEV(input: RoundInput): number {
   const comfort = input.comfort ?? 3;
   const tension = input.tension ?? 3;
+  const turnDurationSeconds = input.turnDurationSeconds ?? 90;
 
   let score = 0;
 
@@ -22,6 +23,20 @@ export function calculateEV(input: RoundInput): number {
   score += input.changedTopic ? 20 : 0;
   score += input.shortAnswer ? 15 : 0;
   score += input.rushedRound ? 10 : 0;
+
+  if (turnDurationSeconds < 20) {
+    score += 20;
+  } else if (turnDurationSeconds < 45) {
+    score += 10;
+  } else if (turnDurationSeconds < 90) {
+    score += 5;
+  } else if (turnDurationSeconds < 180) {
+    score += 0;
+  } else if (turnDurationSeconds < 300) {
+    score -= 8;
+  } else {
+    score -= 12;
+  }
 
   return clamp(Math.round(score));
 }
