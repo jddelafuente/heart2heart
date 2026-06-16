@@ -1,0 +1,221 @@
+/* =========================================
+  HEART2HEART - DISEÑO PASTEL VIBRANTE V2
+   ========================================= */
+
+body {
+  background-color: #F4F7FB; 
+  color: #2C363F;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+}
+
+main {
+  background: #FFFFFF;
+  max-width: 650px; 
+  margin: 40px auto;
+  padding: 40px 35px;
+  border-radius: 24px;
+  box-shadow: 0 12px 35px rgba(107, 127, 215, 0.1);
+  border: 1px solid #E8ECF2;
+}
+
+/* =========================================
+  CABECERA Y LOGO
+   ========================================= */
+
+h1 {
+  background: linear-gradient(135deg, #6B7FD7, #D2A2A6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 38px;
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 5px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+main > p:first-of-type {
+  text-align: center;
+  color: #8DA9C4;
+  font-weight: 500;
+  font-size: 16px;
+  margin-bottom: 30px;
+}
+
+h2 {
+  font-size: 18px;
+  color: #5E7290;
+  text-align: center;
+  margin-top: 30px;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Título de "¿Cómo reaccionas?" más grande y centrado */
+h3 {
+  font-size: 22px; 
+  color: #3A4A63;
+  text-align: center;
+  margin: 35px 0 20px;
+  font-weight: 700;
+}
+
+/* =========================================
+   PÍLDORAS DE ESTADÍSTICAS Y TARJETAS
+   ========================================= */
+
+main > p:nth-of-type(2),
+main > p:nth-of-type(3) {
+  display: inline-block;
+  background: #EAF0F6;
+  color: #4A5C7A;
+  padding: 8px 18px;
+  border-radius: 20px;
+  margin: 0 8px 20px 8px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #DCE4EC;
+}
+
+main { text-align: center; }
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+li {
+  padding: 18px 20px;
+  border-radius: 16px;
+  font-size: 14px;
+  color: #475569;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+  overflow-wrap: break-word; 
+  word-break: break-word;
+}
+
+li strong { font-size: 17px; display: block; margin-bottom: 8px; }
+li:nth-child(1) { background: linear-gradient(to right, #F0FDF4, #FFFFFF); border: 1px solid #DCFCE7; border-left: 6px solid #86EFAC; }
+li:nth-child(1) strong { color: #166534; }
+li:nth-child(2) { background: linear-gradient(to right, #FFF7ED, #FFFFFF); border: 1px solid #FFEDD5; border-left: 6px solid #FDBA74; }
+li:nth-child(2) strong { color: #9A3412; }
+
+/* =========================================
+   DISEÑO DEL CASO / HISTORIA (PROMPT)
+   ========================================= */
+
+/* Transforma el texto plano del caso en una tarjeta destacada */
+main > p:nth-of-type(4) {
+  background: linear-gradient(to right, #F8FAFC, #FFFFFF);
+  border: 1px solid #E2E8F0;
+  border-left: 6px solid #6B7FD7; /* Barra lateral azul vibrante */
+  padding: 20px 25px;
+  border-radius: 0 16px 16px 0;
+  font-size: 16px;
+  color: #334155;
+  font-style: italic;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+  margin: 15px auto 30px auto;
+  text-align: left;
+  line-height: 1.7;
+  max-width: 500px; /* Alineado al ancho de los botones */
+}
+
+/* Diseño de la pregunta puente o Feedback (si existe) */
+main > p:nth-of-type(5),
+main > p:nth-of-type(6) {
+  background-color: #FFF7ED;
+  border: 1px dashed #FDBA74;
+  padding: 15px 20px;
+  border-radius: 12px;
+  color: #9A3412;
+  font-size: 15px;
+  margin: 25px auto 10px auto;
+  text-align: center;
+  max-width: 500px;
+}
+
+/* =========================================
+   BOTONES DE JUEGO (Centrados perfectamente)
+   ========================================= */
+
+button {
+  background: linear-gradient(135deg, #8DA9C4, #7A96B3);
+  color: white;
+  border: none;
+  border-radius: 14px !important;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 16px 20px !important;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 6px 15px rgba(141, 169, 196, 0.25);
+  
+  /* ESTAS 3 LÍNEAS FUERZAN EL CENTRADO DE LOS BOTONES */
+  display: block !important;
+  width: 100% !important;
+  max-width: 500px !important;
+  margin: 0 auto 14px auto !important; 
+  text-align: left !important;
+}
+
+button:hover {
+  background: linear-gradient(135deg, #7A96B3, #6B88A5);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(141, 169, 196, 0.35);
+}
+
+button span {
+  font-weight: 400;
+  font-size: 13.5px;
+  display: block;
+  margin-top: 6px;
+  opacity: 0.95;
+  line-height: 1.4;
+}
+
+/* =========================================
+   ZONA DE EVALUACIÓN (Para que destaquen las ⭐)
+   ========================================= */
+
+div[style*="border"] {
+  background: linear-gradient(to bottom right, #FDFBF7, #FFFFFF) !important;
+  border: 1px solid #EBE5D9 !important;
+  border-radius: 20px !important;
+  padding: 30px 24px !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.05) !important;
+  margin: 40px auto 10px auto !important;
+  max-width: 500px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Botones Azules Noche para contraste máximo con el amarillo */
+div[style*="border"] button {
+  background: linear-gradient(135deg, #3A4A63, #253145) !important;
+  color: #FFFFFF;
+  box-shadow: 0 6px 15px rgba(37, 49, 69, 0.3) !important;
+  text-align: center !important;
+  margin-right: 0 !important; /* Elimina márgenes chuecos */
+  border: 1px solid #1C2638;
+}
+
+div[style*="border"] button:hover {
+  background: linear-gradient(135deg, #253145, #171E2B) !important;
+}
+
+/* Ajustes para móviles */
+@media (max-width: 600px) {
+  main { margin: 10px; padding: 25px 20px; }
+  h1 { font-size: 30px; }
+}

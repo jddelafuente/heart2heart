@@ -8,6 +8,7 @@ import {
   getFirstCardByCategory,
   resolveCardOption,
 } from "./engine/sessionEngine";
+import "./App.css"; // ¡Asegúrate de que esta línea esté ahí!
 
 const PLAYERS_SETUP = [
   {
@@ -286,21 +287,21 @@ function finishRound(feeling: "good" | "neutral" | "tense") {
       onClick={() => finishRound("good")}
       style={{ marginRight: "0.5rem", padding: "0.75rem" }}
     >
-      Fluyó bien
+      ⭐⭐⭐⭐⭐ Fluyó increíble
     </button>
 
     <button
       onClick={() => finishRound("neutral")}
       style={{ marginRight: "0.5rem", padding: "0.75rem" }}
     >
-      Normal
+      ⭐⭐⭐ Normal / Bien
     </button>
 
     <button
       onClick={() => finishRound("tense")}
       style={{ padding: "0.75rem" }}
     >
-      Fue incómoda o tensa
+      ⭐ Tensa o Incómoda
     </button>
   </div>
 )}

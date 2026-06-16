@@ -130,4 +130,71 @@ export const CARDS: GameCard[] = [
     bridgeQuestion:
       "¿Qué información tuya crees que no debería estar disponible para desconocidos?",
   },
+  {
+    id: "case_chats_desconocidos",
+    type: "case",
+    category: "chats_contactos",
+    title: "El 'Amigo' Nuevo",
+    prompt:
+      "Llevas un par de días jugando con alguien que conociste en un servidor de Discord. Juega muy bien, pero hoy te preguntó tu nombre real y en qué colegio estudias.",
+    question: "¿Qué haces?",
+    options: [
+      {
+        id: "a",
+        text: "Le digo el colegio, total es mi amigo de juego.",
+        effects: [
+          { target: "activePlayer", resource: "score", operation: "add", value: -4, reason: "Compartió datos personales con un desconocido." },
+          { target: "family", resource: "familyShields", operation: "add", value: -1, reason: "Pérdida de privacidad familiar." },
+        ],
+        feedback: "¡Peligro! En internet nunca sabes realmente quién está al otro lado de la pantalla. Nunca des datos de tu colegio.",
+      },
+      {
+        id: "b",
+        text: "No le respondo esa pregunta o cambio de tema.",
+        effects: [
+          { target: "activePlayer", resource: "score", operation: "add", value: 3, reason: "Evitó dar información." },
+        ],
+        feedback: "Bien. Ignorar o cambiar de tema es una buena técnica, pero si insiste, es mejor bloquearlo.",
+      },
+      {
+        id: "c",
+        text: "Le digo que no doy esa información y le cuento a un adulto.",
+        effects: [
+          { target: "activePlayer", resource: "score", operation: "add", value: 6, reason: "Protegió su identidad y buscó apoyo." },
+          { target: "family", resource: "familyShields", operation: "add", value: 1, reason: "Comunicación familiar activa." },
+        ],
+        feedback: "¡Excelente! Poner límites claros y avisar a tu familia es la mejor defensa.",
+      },
+    ],
+    bridgeQuestion: "¿Alguna vez alguien que no conoces te ha hecho preguntas personales mientras juegas?",
+  },
+  {
+    id: "case_phishing_alerta",
+    type: "case",
+    category: "phishing",
+    title: "Alerta de Baneo",
+    prompt:
+      "Te llega un correo urgente que dice: 'Tu cuenta de Roblox será suspendida en 24 horas por actividad inusual. Haz clic aquí para verificar tu identidad'.",
+    question: "¿Cómo reaccionas?",
+    options: [
+      {
+        id: "a",
+        text: "Hago clic asustado para no perder mi cuenta.",
+        effects: [
+          { target: "activePlayer", resource: "score", operation: "add", value: -5, reason: "Cayó en urgencia de phishing." },
+          { target: "family", resource: "familyShields", operation: "add", value: -1, reason: "Posible robo de credenciales." },
+        ],
+        feedback: "Las estafas (Phishing) siempre usan el miedo o la urgencia para que no pienses. Nunca hagas clic en esos links.",
+      },
+      {
+        id: "b",
+        text: "Borro el correo, Roblox nunca avisa así.",
+        effects: [
+          { target: "activePlayer", resource: "score", operation: "add", value: 5, reason: "Identificó el engaño." },
+        ],
+        feedback: "¡Muy bien! Las empresas oficiales no mandan links de verificación con amenazas de 24 horas.",
+      },
+    ],
+    bridgeQuestion: "¿Sabrías distinguir si un correo viene realmente de un juego o si es una estafa?",
+  }
 ];
