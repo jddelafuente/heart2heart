@@ -2,6 +2,7 @@ import type { ResourceMap, TraitMap } from "../domain/types";
 
 export const INITIAL_PLAYER_RESOURCES: ResourceMap = {
   score: 0,
+  pathPieces: 0,
 };
 
 export const INITIAL_FAMILY_RESOURCES: ResourceMap = {

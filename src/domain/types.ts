@@ -34,6 +34,14 @@ export interface Token {
   description: string;
 }
 
+export interface TokenAssignment {
+  id: ID;
+  roundNumber: number;
+  playerId: ID;
+  tokenId: ID;
+  assignedAt: string;
+}
+
 export interface Effect {
   target: EffectTarget;
   resource: ResourceKey;
@@ -58,6 +66,57 @@ export interface GameCard {
   question?: string;
   options: CardOption[];
   bridgeQuestion?: string;
+}
+
+export type BoardCellType =
+  | "neutral"
+  | "empathy"
+  | "risk"
+  | "strategy"
+  | "trust";
+
+  export type DifficultyLevel = "soft" | "medium" | "deep";
+
+export type CellActivityType =
+  | "trivia"
+  | "groupGame"
+  | "fortuneEvent"
+  | "cyberCase"
+  | "trustChallenge";
+
+export interface CellActivity {
+  id: ID;
+  cellType: BoardCellType;
+  activityType: CellActivityType;
+  difficulty: DifficultyLevel;
+
+  title: string;
+  instructions: string;
+
+  question?: string;
+  options?: string[];
+  correctOptionIndex?: number;
+  explanation?: string;
+
+  effect?: {
+    type:
+      | "scoreBonus"
+      | "scorePenalty"
+      | "allowHelp"
+      | "timeLimit"
+      | "secondChance"
+      | "placementRestriction"
+      | "none";
+    value?: number;
+    description: string;
+  };
+}
+
+export interface ActiveTurnActivity {
+  activityId: ID;
+  cellType: BoardCellType;
+  difficulty: DifficultyLevel;
+  startedAt: string;
 }
 
 export interface RoundInput {
@@ -86,6 +145,43 @@ export interface HistoryItem {
   turnDurationSeconds: number;
 }
 
+export interface PeerRating {
+  evaluatorPlayerId: ID;
+  participation: number;
+  listening: number;
+  specialCriterion: number;
+}
+
+export interface ActivityRoundRecord {
+  id: ID;
+  roundNumber: number;
+  activePlayerId: ID;
+  effectDescription?: string;
+scoreAdjustment?: number;
+pieceThreshold?: number;
+
+  tokenId: ID | null;
+  cellType: BoardCellType | null;
+  activityId: ID | null;
+
+  durationSeconds: number;
+  ratings: PeerRating[];
+
+  participationAverage: number;
+  listeningAverage: number;
+  specialCriterionAverage: number;
+  socialScore: number;
+  profileScore: number;
+  finalScore: number;
+
+  pieceEarned: 0 | 1;
+
+  traitsBefore: TraitMap;
+  traitsAfter: TraitMap;
+
+  createdAt: string;
+}
+
 export interface GameSession {
   id: ID;
   createdAt: string;
@@ -96,7 +192,14 @@ export interface GameSession {
   familyResources: ResourceMap;
   history: HistoryItem[];
   currentTurnStartedAt: string;
+  currentAssignedTokenId: ID | null;
+  tokenAssignments: TokenAssignment[];
+  currentCellType: BoardCellType | null;
+  currentDifficulty: DifficultyLevel | null;
+  currentActivityId: ID | null;
+  activityRounds?: ActivityRoundRecord[];
 }
+
 export interface QuestionnaireOption {
   id: string;
   text: string;

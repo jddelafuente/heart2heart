@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
 import { QUESTIONNAIRE } from "./content/questionnaire";
 import type {
-  GameCard,
+  BoardCellType,
   GameSession,
   PlayerRole,
   QuestionnaireAnswer,
+  PeerRating,
 } from "./domain/types";
-import { getRecommendedTokens } from "./engine/tokenEngine";
+import { getActivityById } from "./engine/cellActivityEngine";
 import {
+  assignTokenForCurrentTurn,
   createSession,
   getActivePlayer,
-  getFirstCardByCategory,
+  getCurrentAssignedToken,
   resetTurnTimer,
-  resolveCardOption,
+  selectCellForCurrentTurn,
 } from "./engine/sessionEngine";
+import {
+  resolveActivityRound,
+  type RoundScoringSummary,
+} from "./engine/roundScoringEngine";
 import { getAllSessions, saveSession } from "./storage/sessionStorage";
 import "./App.css";
 
@@ -21,7 +27,8 @@ type AppPhase =
   | "playerSetup"
   | "questionnaire"
   | "tokenSelection"
-  | "cardAnswer"
+  | "cellSelection"
+  | "activity"
   | "roundReflection";
 
 type SetupPlayer = {
@@ -29,17 +36,13 @@ type SetupPlayer = {
   role: PlayerRole;
 };
 
+
 function createDefaultPlayers(count: number): SetupPlayer[] {
   return Array.from({ length: count }, (_, index) => {
     let role: PlayerRole = "otro";
 
-    if (index === 0) {
-      role = "hijo/a";
-    }
-
-    if (index === 1) {
-      role = "madre/padre";
-    }
+    if (index === 0) role = "hijo/a";
+    if (index === 1) role = "madre/padre";
 
     return {
       alias: `Jugador ${index + 1}`,
@@ -48,58 +51,108 @@ function createDefaultPlayers(count: number): SetupPlayer[] {
   });
 }
 
+function upsertSavedSession(
+  previousSessions: GameSession[],
+  updatedSession: GameSession
+): GameSession[] {
+  return [
+    updatedSession,
+    ...previousSessions.filter(
+      (savedSession) => savedSession.id !== updatedSession.id
+    ),
+  ];
+}
+
 function App() {
   const [phase, setPhase] = useState<AppPhase>("playerSetup");
-
 
   const [playerCount, setPlayerCount] = useState(2);
   const [playersSetup, setPlayersSetup] = useState<SetupPlayer[]>([]);
 
   const [session, setSession] = useState<GameSession | null>(null);
   const [savedSessions, setSavedSessions] = useState<GameSession[]>([]);
-  const [activeCard, setActiveCard] = useState<GameCard | null>(null);
   const [feedback, setFeedback] = useState("");
-  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [lastTurnDuration, setLastTurnDuration] = useState<number | null>(null);
 
+  const [ratingEvaluatorIndex, setRatingEvaluatorIndex] =
+  useState(0);
+
+const [roundRatings, setRoundRatings] = useState<
+  PeerRating[]
+>([]);
+
+const [currentRating, setCurrentRating] = useState({
+  participation: 3,
+  listening: 3,
+  specialCriterion: 3,
+});
+
+const [lastRoundSummary, setLastRoundSummary] =
+  useState<RoundScoringSummary | null>(null);
   const [setupPlayerIndex, setSetupPlayerIndex] = useState(0);
   const [questionIndex, setQuestionIndex] = useState(0);
-  const [currentAnswers, setCurrentAnswers] = useState<QuestionnaireAnswer[]>(
-    []
-  );
+  const [currentAnswers, setCurrentAnswers] = useState<QuestionnaireAnswer[]>([]);
   const [allPlayerAnswers, setAllPlayerAnswers] = useState<
     QuestionnaireAnswer[][]
   >([]);
 
   useEffect(() => {
-  async function loadSavedSessions() {
-    const sessions = await getAllSessions();
+    async function loadSavedSessions() {
+      try {
+        const sessions = await getAllSessions();
 
-    const activeSessions = sessions
-      .filter((savedSession) => savedSession.status === "active")
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+        const activeSessions = sessions
+          .filter((savedSession) => savedSession.status === "active")
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() -
+              new Date(a.createdAt).getTime()
+          );
 
-    setSavedSessions(activeSessions);
-  }
+        setSavedSessions(activeSessions);
+      } catch (error) {
+        console.error("No fue posible cargar las sesiones:", error);
+      }
+    }
 
-  void loadSavedSessions();
-}, []);
+    void loadSavedSessions();
+  }, []);
 
   const setupPlayer = playersSetup[setupPlayerIndex];
   const currentQuestion = QUESTIONNAIRE[questionIndex];
 
   const activePlayer = session ? getActivePlayer(session) : null;
-  const recommendedTokens =
-  session && activePlayer ? getRecommendedTokens(session, activePlayer) : [];
+  const evaluators =
+  session && activePlayer
+    ? session.players.filter(
+        (player) => player.id !== activePlayer.id
+      )
+    : [];
+
+const currentEvaluator =
+  evaluators[ratingEvaluatorIndex] ?? null;
+  
+  const assignedToken = session ? getCurrentAssignedToken(session) : null;
+  const currentActivity = session
+    ? getActivityById(session.currentActivityId ?? null)
+    : null;
+
+  async function persistSession(updatedSession: GameSession) {
+    setSession(updatedSession);
+    setSavedSessions((previousSessions) =>
+      upsertSavedSession(previousSessions, updatedSession)
+    );
+
+    try {
+      await saveSession(updatedSession);
+    } catch (error) {
+      console.error("No fue posible guardar la sesión:", error);
+    }
+  }
 
   function startPlayerSetup(count: number) {
-    const generatedPlayers = createDefaultPlayers(count);
-
     setPlayerCount(count);
-    setPlayersSetup(generatedPlayers);
+    setPlayersSetup(createDefaultPlayers(count));
 
     setSetupPlayerIndex(0);
     setQuestionIndex(0);
@@ -107,28 +160,26 @@ function App() {
     setAllPlayerAnswers([]);
 
     setSession(null);
-    setActiveCard(null);
     setFeedback("");
-    setPendingOptionId(null);
     setLastTurnDuration(null);
-
     setPhase("questionnaire");
   }
 
   function answerQuestion(optionId: string) {
+    if (!currentQuestion || !setupPlayer) return;
+
     const newAnswer: QuestionnaireAnswer = {
       questionId: currentQuestion.id,
       optionId,
     };
 
     const updatedCurrentAnswers = [...currentAnswers, newAnswer];
-
     const isLastQuestion = questionIndex === QUESTIONNAIRE.length - 1;
     const isLastPlayer = setupPlayerIndex === playersSetup.length - 1;
 
     if (!isLastQuestion) {
       setCurrentAnswers(updatedCurrentAnswers);
-      setQuestionIndex(questionIndex + 1);
+      setQuestionIndex((currentIndex) => currentIndex + 1);
       return;
     }
 
@@ -141,7 +192,7 @@ function App() {
       setAllPlayerAnswers(updatedAllPlayerAnswers);
       setCurrentAnswers([]);
       setQuestionIndex(0);
-      setSetupPlayerIndex(setupPlayerIndex + 1);
+      setSetupPlayerIndex((currentIndex) => currentIndex + 1);
       return;
     }
 
@@ -157,147 +208,194 @@ function App() {
       }))
     );
 
-    setSession(newSession);
-    setActiveCard(null);
+    const preparedTurn = assignTokenForCurrentTurn(newSession);
+
     setFeedback("");
-    setPendingOptionId(null);
     setLastTurnDuration(null);
     setPhase("tokenSelection");
-
-    void saveSession(newSession);
-    void saveSession(newSession);
-
-    setSavedSessions((previousSessions) => [
-    newSession,
-  ...previousSessions.filter((item) => item.id !== newSession.id),
-]);
+    void persistSession(preparedTurn.session);
   }
 
-  function chooseToken(category: string) {
-    const card = getFirstCardByCategory(category);
-
-    if (!card) {
-      alert("Todavía no hay una carta para esta categoría.");
-      return;
-    }
-
-    setActiveCard(card);
-    setFeedback("");
-    setPendingOptionId(null);
-    setLastTurnDuration(null);
-    setPhase("cardAnswer");
-  }
-
-  function answerCard(optionId: string) {
-    setPendingOptionId(optionId);
-    setPhase("roundReflection");
-  }
   function resumeSession(savedSession: GameSession) {
-  const resumedSession = resetTurnTimer(savedSession);
+    const resumedSession = resetTurnTimer(savedSession);
+    const preparedTurn = assignTokenForCurrentTurn(resumedSession);
 
-  setSession(resumedSession);
-  setActiveCard(null);
-  setFeedback("");
-  setPendingOptionId(null);
-  setLastTurnDuration(null);
+    setFeedback("");
+    setLastTurnDuration(null);
+    setPhase("tokenSelection");
+    void persistSession(preparedTurn.session);
+  }
+
+  function continueWithAssignedToken() {
+    setFeedback("");
+    setLastTurnDuration(null);
+    setPhase("cellSelection");
+  }
+
+  function handleCellSelection(cellType: BoardCellType) {
+    if (!session) return;
+
+    try {
+      const updatedSession = selectCellForCurrentTurn(session, cellType);
+
+      setFeedback("");
+      setPhase("activity");
+      void persistSession(updatedSession);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo crear la actividad para esta casilla.";
+
+      alert(message);
+    }
+  }
+function completeActivity() {
+  setRatingEvaluatorIndex(0);
+  setRoundRatings([]);
+  setCurrentRating({
+    participation: 3,
+    listening: 3,
+    specialCriterion: 3,
+  });
+  setLastRoundSummary(null);
+  setPhase("roundReflection");
+}
+function getSpecialCriterionLabel(): string {
+  switch (session?.currentCellType) {
+    case "neutral":
+      return "Argumentación";
+
+    case "empathy":
+      return "Comprensión";
+
+    case "risk":
+      return "Adaptación";
+
+    case "strategy":
+      return "Calidad de la solución";
+
+    case "trust":
+      return "Cooperación";
+
+    default:
+      return "Desempeño";
+  }
+}
+function submitCurrentRating() {
+  if (!session || !currentEvaluator) {
+    return;
+  }
+
+  const rating: PeerRating = {
+    evaluatorPlayerId: currentEvaluator.id,
+    participation: currentRating.participation,
+    listening: currentRating.listening,
+    specialCriterion:
+      currentRating.specialCriterion,
+  };
+
+  const updatedRatings = [...roundRatings, rating];
+  const isLastEvaluator =
+    ratingEvaluatorIndex === evaluators.length - 1;
+
+  if (!isLastEvaluator) {
+    setRoundRatings(updatedRatings);
+    setRatingEvaluatorIndex(
+      (currentIndex) => currentIndex + 1
+    );
+    setCurrentRating({
+      participation: 3,
+      listening: 3,
+      specialCriterion: 3,
+    });
+    return;
+  }
+
+  finishScoredRound(updatedRatings);
+}
+function finishScoredRound(ratings: PeerRating[]) {
+  if (!session) {
+    return;
+  }
+
+  const endedAt = new Date();
+  const startedAt = new Date(
+    session.currentTurnStartedAt
+  );
+
+  const durationSeconds = Math.max(
+    0,
+    Math.round(
+      (endedAt.getTime() - startedAt.getTime()) /
+        1000
+    )
+  );
+
+  const result = resolveActivityRound({
+    session,
+    ratings,
+    durationSeconds,
+  });
+
+  const preparedNextTurn =
+    assignTokenForCurrentTurn(result.session);
+
+  setFeedback(
+    result.summary.pieceEarned === 1
+      ? "¡Ganaste una pieza de camino!"
+      : "Esta vez no ganaste una pieza. Puedes intentarlo nuevamente en tu próximo turno."
+  );
+
+  setLastTurnDuration(durationSeconds);
+  setLastRoundSummary(result.summary);
+
   setPhase("tokenSelection");
 
-  void saveSession(resumedSession);
+  void persistSession(preparedNextTurn.session);
 }
 
-  function finishRound(feeling: "good" | "neutral" | "tense") {
-    if (!session || !activeCard || !pendingOptionId) return;
-
-    const roundInputs = {
-      good: {
-        comfort: 5,
-        tension: 1,
-        responseLength: 4,
-        perceivedAccuracy: 7,
-        feelingHeard: 5,
-        respectfulTone: 5,
-        changedTopic: false,
-        shortAnswer: false,
-        rushedRound: false,
-      },
-      neutral: {
-        comfort: 3,
-        tension: 3,
-        responseLength: 3,
-        perceivedAccuracy: 5,
-        feelingHeard: 3,
-        respectfulTone: 3,
-        changedTopic: false,
-        shortAnswer: false,
-        rushedRound: false,
-      },
-      tense: {
-        comfort: 2,
-        tension: 4,
-        responseLength: 2,
-        perceivedAccuracy: 3,
-        feelingHeard: 2,
-        respectfulTone: 2,
-        changedTopic: true,
-        shortAnswer: true,
-        rushedRound: false,
-      },
-    };
-
-    const result = resolveCardOption({
-      session,
-      card: activeCard,
-      optionId: pendingOptionId,
-      roundInput: roundInputs[feeling],
-    });
-
-    setSession(result.session);
-    setFeedback(result.feedback);
-    setLastTurnDuration(result.turnDurationSeconds);
-    setActiveCard(null);
-    setPendingOptionId(null);
-    setPhase("tokenSelection");
-
-    void saveSession(result.session);
-    setSavedSessions((previousSessions) => [
-  result.session,
-  ...previousSessions.filter((item) => item.id !== result.session.id),
-]);
-  }
 
   if (phase === "playerSetup") {
     return (
       <main>
         <h1>Heart2Heart</h1>
         <p>Configura la partida antes de comenzar</p>
+
         {savedSessions.length > 0 && (
+          <section>
+            <h2>Continuar partida</h2>
+
+            <button onClick={() => resumeSession(savedSessions[0])}>
+              Continuar última partida guardada — ronda{" "}
+              {savedSessions[0].roundNumber}
+            </button>
+          </section>
+        )}
+
         <section>
-        <h2>Continuar partida</h2>
+          <h2>¿Cuántos jugadores participarán?</h2>
 
-        <button onClick={() => resumeSession(savedSessions[0])}>
-         Continuar última partida guardada — ronda {savedSessions[0].roundNumber}
-         </button>
-         </section>
-)}
+          <p>
+            Selecciona la cantidad de personas que responderán el cuestionario
+            inicial.
+          </p>
 
-        <h2>¿Cuántos jugadores participarán?</h2>
+          {[2, 3, 4, 5, 6].map((count) => (
+            <button key={count} onClick={() => startPlayerSetup(count)}>
+              {count} jugadores
+            </button>
+          ))}
 
-        <p>Selecciona la cantidad de personas que responderán el cuestionario inicial.</p>
-
-        {[2, 3, 4, 5, 6].map((count) => (
-          <button key={count} onClick={() => startPlayerSetup(count)}>
-            {count} jugadores
-          </button>
-        ))}
-
-        <p style={{ marginTop: "1rem" }}>
-          Cantidad seleccionada actualmente: {playerCount}
-        </p>
+          <p style={{ marginTop: "1rem" }}>
+            Cantidad seleccionada actualmente: {playerCount}
+          </p>
+        </section>
       </main>
     );
   }
 
-  if (phase === "questionnaire") {
+  if (phase === "questionnaire" && setupPlayer && currentQuestion) {
     return (
       <main>
         <h1>Heart2Heart</h1>
@@ -329,13 +427,12 @@ function App() {
   return (
     <main>
       <h1>Heart2Heart</h1>
-      <p>Motor base con cuestionario, turnos, tiempo y guardado local</p>
+      <p>Juego híbrido familiar</p>
 
-      {session && activePlayer && (
+      {session && activePlayer ? (
         <>
           <section>
             <h2>Estado de la partida</h2>
-
             <p>Ronda: {session.roundNumber}</p>
 
             <h3>Jugadores</h3>
@@ -344,105 +441,286 @@ function App() {
               {session.players.map((player) => (
                 <li key={player.id}>
                   <strong>{player.alias}</strong>
-                  Puntos: {player.resources.score ?? 0} | Escudos:{" "}
-                  {player.resources.shields ?? 0} | AC: {player.traits.AC ?? 0}{" "}
-                  | EV: {player.traits.EV ?? 0} | EF:{" "}
-                  {player.traits.EF ?? 0} | Total: {player.traits.total ?? 0}
-                  <br />
-                  Categorías: {JSON.stringify(player.categoryScores)}
+                  Piezas de camino:{" "}
+{player.resources.pathPieces ?? 0} | AC:{" "}
+                  {player.traits.AC ?? 0} | EV: {player.traits.EV ?? 0} | EF:{" "}
+                  {player.traits.EF ?? 0} | Total:{" "}
+                  {player.traits.total ?? 0}
                 </li>
               ))}
             </ul>
           </section>
 
-          {phase === "tokenSelection" && (
+          {phase === "tokenSelection" && assignedToken && (
             <section>
               <h2>Turno de {activePlayer.alias}</h2>
-              <p>Elige una etiqueta recomendada según el cuestionario:</p>
+              <p>La app asignó automáticamente este token:</p>
 
-              {recommendedTokens.map((token) => (
-                <button
-                  key={token.id}
-                  onClick={() => chooseToken(token.category)}
-                >
-                  <strong>{token.name}</strong>
-                  <span>{token.description}</span>
-                </button>
-              ))}
+              <div
+                style={{
+                  padding: "1.25rem",
+                  border: "1px solid #ccc",
+                  borderRadius: "12px",
+                  marginBottom: "1rem",
+                }}
+              >
+                <h3>{assignedToken.name}</h3>
+                <p>{assignedToken.description}</p>
+                <p>
+                  <strong>Categoría:</strong> {assignedToken.category}
+                </p>
+              </div>
+
+              <button onClick={continueWithAssignedToken}>Ver casillas</button>
             </section>
           )}
 
-          {(phase === "cardAnswer" || phase === "roundReflection") &&
-            activeCard && (
-              <section>
-                <h2>{activeCard.title}</h2>
+          {phase === "cellSelection" && (
+            <section>
+              <h2>¿En qué casilla caíste?</h2>
+              <p>
+                Selecciona el tipo de casilla donde está tu ficha en el tablero
+                físico.
+              </p>
 
-                <p>{activeCard.prompt}</p>
+              <button onClick={() => handleCellSelection("neutral")}>
+                ⬜ Camino neutral
+                <span>Trivia y argumentación</span>
+              </button>
 
-                {activeCard.question && <h3>{activeCard.question}</h3>}
+              <button onClick={() => handleCellSelection("empathy")}>
+                🖐️ Empatía
+                <span>Mímica, dibujo o mini-juego grupal</span>
+              </button>
 
-                {phase === "cardAnswer" && (
-                  <>
-                    {activeCard.options.map((option) => (
-                      <button
-                        key={option.id}
-                        onClick={() => answerCard(option.id)}
-                      >
-                        {option.text}
-                      </button>
-                    ))}
+              <button onClick={() => handleCellSelection("risk")}>
+                🎲 Riesgo
+                <span>Carta sorpresa que modifica la partida</span>
+              </button>
 
-                    {activeCard.bridgeQuestion && (
-                      <p>
-                        <strong>Pregunta puente:</strong>{" "}
-                        {activeCard.bridgeQuestion}
-                      </p>
-                    )}
-                  </>
-                )}
+              <button onClick={() => handleCellSelection("strategy")}>
+                ♞ Estrategia
+                <span>Resuelve un caso de ciberseguridad</span>
+              </button>
 
-                {phase === "roundReflection" && (
-                  <div
-                    style={{
-                      marginTop: "1rem",
-                      padding: "1rem",
-                      border: "1px solid #ccc",
-                      borderRadius: "8px",
-                    }}
-                  >
-                    <h3>Mini evaluación de la ronda</h3>
-                    <p>¿Cómo se sintió esta conversación?</p>
+              <button onClick={() => handleCellSelection("trust")}>
+                🤝 Confianza
+                <span>Construye un acuerdo familiar</span>
+              </button>
+            </section>
+          )}
 
-                    <button onClick={() => finishRound("good")}>
-                      ⭐⭐⭐⭐⭐ Fluyó increíble
-                    </button>
+          {phase === "activity" && currentActivity && (
+            <section>
+              <h2>{currentActivity.title}</h2>
 
-                    <button onClick={() => finishRound("neutral")}>
-                      ⭐⭐⭐ Normal / Bien
-                    </button>
+              <p>
+                <strong>Dificultad:</strong>{" "}
+                {session.currentDifficulty === "soft"
+                  ? "Amigable"
+                  : session.currentDifficulty === "medium"
+                    ? "Intermedia"
+                    : "Profunda"}
+              </p>
 
-                    <button onClick={() => finishRound("tense")}>
-                      ⭐ Tensa o incómoda
-                    </button>
-                  </div>
-                )}
-              </section>
-            )}
+              <p>{currentActivity.instructions}</p>
 
+              {currentActivity.question && (
+                <h3>{currentActivity.question}</h3>
+              )}
+
+              {currentActivity.options && (
+                <ol>
+                  {currentActivity.options.map((option, index) => (
+                    <li key={`${currentActivity.id}_${index}`}>{option}</li>
+                  ))}
+                </ol>
+              )}
+
+              {currentActivity.effect && (
+                <div
+                  style={{
+                    padding: "1rem",
+                    border: "1px solid #ccc",
+                    borderRadius: "12px",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <strong>Efecto de la carta</strong>
+                  <p>{currentActivity.effect.description}</p>
+                </div>
+              )}
+
+              <button onClick={completeActivity}>Actividad completada</button>
+            </section>
+          )}
+
+          {phase === "activity" && !currentActivity && (
+            <section>
+              <h2>No se encontró la actividad</h2>
+              <p>
+                Revisa que `cellActivities.ts` contenga actividades para esta
+                casilla y dificultad.
+              </p>
+              <button onClick={() => setPhase("cellSelection")}>
+                Volver a elegir casilla
+              </button>
+            </section>
+          )}
+          {phase === "roundReflection" &&
+  currentEvaluator && (
+    <section>
+      <h2>Evaluación de la ronda</h2>
+
+      <p>
+        Ahora evalúa:{" "}
+        <strong>{currentEvaluator.alias}</strong>
+      </p>
+
+      <p>
+        Jugador evaluado:{" "}
+        <strong>{activePlayer.alias}</strong>
+      </p>
+
+      <h3>Participación</h3>
+
+      <select
+        value={currentRating.participation}
+        onChange={(event) =>
+          setCurrentRating((previous) => ({
+            ...previous,
+            participation: Number(
+              event.target.value
+            ),
+          }))
+        }
+      >
+        {[1, 2, 3, 4, 5].map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+
+      <h3>Escucha</h3>
+
+      <select
+        value={currentRating.listening}
+        onChange={(event) =>
+          setCurrentRating((previous) => ({
+            ...previous,
+            listening: Number(
+              event.target.value
+            ),
+          }))
+        }
+      >
+        {[1, 2, 3, 4, 5].map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+
+      <h3>{getSpecialCriterionLabel()}</h3>
+
+      <select
+        value={currentRating.specialCriterion}
+        onChange={(event) =>
+          setCurrentRating((previous) => ({
+            ...previous,
+            specialCriterion: Number(
+              event.target.value
+            ),
+          }))
+        }
+      >
+        {[1, 2, 3, 4, 5].map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+
+      <button
+        onClick={submitCurrentRating}
+        style={{ marginTop: "1rem" }}
+      >
+        Guardar evaluación
+      </button>
+
+      <p>
+        Evaluación {ratingEvaluatorIndex + 1} de{" "}
+        {evaluators.length}
+      </p>
+    </section>
+    
+  )}
           {feedback && (
             <section>
-              <h2>Feedback</h2>
+              <h2>Resultado anterior</h2>
               <p>{feedback}</p>
+              {lastRoundSummary && (
+                <>
+                  <p>
+                    <strong>Puntuación social:</strong>{" "}
+                    {lastRoundSummary.socialScore} / 5
+                  </p>
 
+                  <p>
+                    <strong>Puntuación final:</strong>{" "}
+                    {lastRoundSummary.finalScore} / 5
+                  </p>
+
+                  <p>
+                    <strong>Pieza obtenida:</strong>{" "}
+                    {lastRoundSummary.pieceEarned === 1 ? "Sí" : "No"}
+                  </p>
+
+                  <p>
+                    <strong>Umbral para obtener pieza:</strong>{" "}
+                    {lastRoundSummary.pieceThreshold}
+                  </p>
+
+                  {lastRoundSummary.effectDescription && (
+                    <div
+                      style={{
+                        padding: "1rem",
+                        border: "1px solid #ccc",
+                        borderRadius: "12px",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <strong>🎲 Efecto de Riesgo aplicado</strong>
+
+                      <p>{lastRoundSummary.effectDescription}</p>
+
+                      {lastRoundSummary.scoreAdjustment !== 0 && (
+                        <p>
+                          Ajuste al puntaje:{" "}
+                          {lastRoundSummary.scoreAdjustment > 0 ? "+" : ""}
+                          {lastRoundSummary.scoreAdjustment}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
               {lastTurnDuration !== null && (
                 <p>
-                  <strong>Tiempo del turno:</strong> {lastTurnDuration}{" "}
-                  segundos
+                  <strong>Tiempo del turno:</strong> {lastTurnDuration} segundos
                 </p>
               )}
             </section>
           )}
         </>
+      ) : (
+        <section>
+          <p>No hay una sesión activa.</p>
+          <button onClick={() => setPhase("playerSetup")}>
+            Volver al inicio
+          </button>
+        </section>
       )}
     </main>
   );
