@@ -22,64 +22,140 @@ main {
 }
 
 /* =========================================
-  CABECERA Y LOGO
+  CABECERA EN BANDA (LOGO COMO TÍTULO ÚNICO)
    ========================================= */
 
-h1 {
-  background: linear-gradient(135deg, #6B7FD7, #D2A2A6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  font-size: 38px;
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 5px;
-  font-weight: 800;
-  letter-spacing: -1px;
+.game-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  width: 100%;
+  padding-top: 10px;
 }
 
-main > p:first-of-type {
-  text-align: center;
-  color: #8DA9C4;
-  font-weight: 500;
-  font-size: 16px;
-  margin-bottom: 30px;
+/* Nuestra nueva regla para el logo-título */
+.game-logo-title {
+  width: 100%;
+  max-width: 440px; /* Subimos el límite agresivamente para romper el freno lateral */
+  height: auto;
+  object-fit: contain;
+  
+  /* Zoom digital para estirar el dibujo real hacia los bordes */
+  transform: scale(1.25); 
+  
+  /* Absorbe el aire transparente que sobra arriba y abajo por culpa del escalado */
+  margin-top: 10px;
+  margin-bottom: 20px;
+  
+  filter: drop-shadow(0 6px 15px rgba(107, 127, 215, 0.1));
+  transition: transform 0.3s ease;
 }
 
+.game-logo-title:hover {
+  transform: scale(1.02); /* Sutil feedback interactivo al pasar el mouse */
+}
+
+/* =========================================
+   TÍTULOS GENERALES Y CONFIGURACIÓN
+   ========================================= */
+
+/* Regla genérica para los títulos h2 de la configuración inicial */
 h2 {
   font-size: 18px;
-  color: #5E7290;
+  color: #3A4A63; /* Color oscuro y nítido para que se lea perfectamente en la intro */
   text-align: center;
   margin-top: 30px;
   margin-bottom: 20px;
   text-transform: uppercase;
   letter-spacing: 1px;
-}
-
-/* Título de "¿Cómo reaccionas?" más grande y centrado */
-h3 {
-  font-size: 22px; 
-  color: #3A4A63;
-  text-align: center;
-  margin: 35px 0 20px;
   font-weight: 700;
 }
 
 /* =========================================
-   PÍLDORAS DE ESTADÍSTICAS Y TARJETAS
+   CABECERA Y LOGO (PREMIUM & COMPACTO)
    ========================================= */
 
-main > p:nth-of-type(2),
-main > p:nth-of-type(3) {
-  display: inline-block;
-  background: #EAF0F6;
-  color: #4A5C7A;
-  padding: 8px 18px;
-  border-radius: 20px;
-  margin: 0 8px 20px 8px;
-  font-weight: 600;
-  font-size: 14px;
-  border: 1px solid #DCE4EC;
+.game-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 15px; /* Reducimos a 15px para que la lista de puntajes suba limpiamente */
+  width: 100%;
+  padding-top: 5px;
 }
+
+h1 {
+  background: linear-gradient(135deg, #6B7FD7, #D2A2A6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 36px;
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 8px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.round-badge-container {
+  margin-bottom: 10px;
+}
+
+.round-badge-pill {
+  background-color: #E0E7FF;
+  color: #4F46E5;
+  padding: 6px 16px;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.1);
+  border: 1px solid #C7D2FE;
+}
+
+.scoreboard-section {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.scoreboard-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  margin-bottom: 15px;
+}
+
+/* Aplicamos los estilos decorativos EXCLUSIVAMENTE al h2 que está dentro del marcador */
+.scoreboard-header h2 {
+  font-size: 16px;
+  color: #64748B; /* Color gris pizarra suave decorativo para el tablero */
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+.scoreboard-header h2::before,
+.scoreboard-header h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(226, 232, 240, 0), rgba(226, 232, 240, 1), rgba(226, 232, 240, 0));
+}
+
+/* =========================================
+   PÍLDORAS DE ESTADÍSTICAS Y TARJETAS (6 JUGADORES)
+   ========================================= */
 
 main { text-align: center; }
 
@@ -101,13 +177,34 @@ li {
   box-shadow: 0 4px 12px rgba(0,0,0,0.02);
   overflow-wrap: break-word; 
   word-break: break-word;
+  transition: all 0.2s ease;
 }
 
 li strong { font-size: 17px; display: block; margin-bottom: 8px; }
+
+/* JUGADOR 1 - MENTA VIBRANTE */
 li:nth-child(1) { background: linear-gradient(to right, #F0FDF4, #FFFFFF); border: 1px solid #DCFCE7; border-left: 6px solid #86EFAC; }
 li:nth-child(1) strong { color: #166534; }
+
+/* JUGADOR 2 - DURAZNO SUAVE */
 li:nth-child(2) { background: linear-gradient(to right, #FFF7ED, #FFFFFF); border: 1px solid #FFEDD5; border-left: 6px solid #FDBA74; }
 li:nth-child(2) strong { color: #9A3412; }
+
+/* JUGADOR 3 - LAVANDA PREMIUM */
+li:nth-child(3) { background: linear-gradient(to right, #F5F3FF, #FFFFFF); border: 1px solid #EDE9FE; border-left: 6px solid #C4B5FD; }
+li:nth-child(3) strong { color: #5B21B6; }
+
+/* JUGADOR 4 - AMARILLO SOL */
+li:nth-child(4) { background: linear-gradient(to right, #FEFCE8, #FFFFFF); border: 1px solid #FEF9C3; border-left: 6px solid #FDE047; }
+li:nth-child(4) strong { color: #854D0E; }
+
+/* JUGADOR 5 - CELESTE CIELO */
+li:nth-child(5) { background: linear-gradient(to right, #F0F9FF, #FFFFFF); border: 1px solid #E0F2FE; border-left: 6px solid #7DD3FC; }
+li:nth-child(5) strong { color: #075985; }
+
+/* JUGADOR 6 - ROSA VIEJO PASTELL */
+li:nth-child(6) { background: linear-gradient(to right, #FDF2F8, #FFFFFF); border: 1px solid #FCE7F3; border-left: 6px solid #F472B6; }
+li:nth-child(6) strong { color: #9D174D; }
 
 /* =========================================
    DISEÑO DEL CASO / HISTORIA (PROMPT)
@@ -149,7 +246,7 @@ main > p:nth-of-type(6) {
    ========================================= */
 
 button {
-  background: linear-gradient(135deg, #8DA9C4, #7A96B3);
+  background: linear-gradient(135deg, #6B7FD7, #5A6EAF) !important;
   color: white;
   border: none;
   border-radius: 14px !important;
@@ -158,7 +255,7 @@ button {
   padding: 16px 20px !important;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 6px 15px rgba(141, 169, 196, 0.25);
+  box-shadow: 0 6px 15px rgba(107, 127, 215, 0.25) !important;
   
   /* ESTAS 3 LÍNEAS FUERZAN EL CENTRADO DE LOS BOTONES */
   display: block !important;
@@ -169,9 +266,9 @@ button {
 }
 
 button:hover {
-  background: linear-gradient(135deg, #7A96B3, #6B88A5);
+  background: linear-gradient(135deg, #5A6EAF, #495C9E) !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(141, 169, 196, 0.35);
+  box-shadow: 0 8px 20px rgba(107, 127, 215, 0.35) !important;
 }
 
 button span {
@@ -184,38 +281,557 @@ button span {
 }
 
 /* =========================================
-   ZONA DE EVALUACIÓN (Para que destaquen las ⭐)
+   DISEÑO PANTALLA ASIGNACIÓN DE TOKEN (PERFECTO)
    ========================================= */
 
-div[style*="border"] {
-  background: linear-gradient(to bottom right, #FDFBF7, #FFFFFF) !important;
-  border: 1px solid #EBE5D9 !important;
-  border-radius: 20px !important;
-  padding: 30px 24px !important;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.05) !important;
-  margin: 40px auto 10px auto !important;
-  max-width: 500px !important;
+.token-selection-phase {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-/* Botones Azules Noche para contraste máximo con el amarillo */
-div[style*="border"] button {
-  background: linear-gradient(135deg, #3A4A63, #253145) !important;
-  color: #FFFFFF;
-  box-shadow: 0 6px 15px rgba(37, 49, 69, 0.3) !important;
+.turn-announcement h2 {
+  font-size: 22px;
+  color: #2C3E50;
+  text-transform: none;
+  letter-spacing: normal;
+  margin-bottom: 5px;
+}
+
+.active-player-name {
+  color: #6B7FD7;
+  font-weight: 800;
+}
+
+.game-instruction-alert {
+  font-size: 14px;
+  color: #64748B;
+  max-width: 500px;
+  margin: 0 auto 25px auto;
+  font-weight: 500;
+}
+
+/* La Tarjeta de Poder del Token */
+.token-card-premium {
+  background: linear-gradient(135deg, #FFFFFF, #F8FAFC);
+  border: 2px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 25px;
+  width: 100%;
+  max-width: 500px;
+  box-sizing: border-box;
+  text-align: left;
+  box-shadow: 0 10px 25px rgba(107, 127, 215, 0.06);
+  margin-bottom: 25px;
+  position: relative;
+  overflow: hidden;
+}
+
+.token-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.token-badge {
+  background: #EEF2F6;
+  color: #4A5C7A;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.token-category-badge {
+  background: #E0E7FF;
+  color: #4F46E5;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.token-card-premium h3.token-card-title {
+  font-size: 24px;
+  color: #1E293B;
+  margin: 0 0 10px 0;
+  text-align: left;
+  font-weight: 800;
+}
+
+.token-card-description {
+  font-size: 15px;
+  color: #475569;
+  line-height: 1.6;
+  margin: 0 0 20px 0;
+}
+
+.token-card-footer {
+  border-top: 1px solid #E2E8F0;
+  padding-top: 15px;
+}
+
+.token-card-footer p {
+  font-size: 12.5px;
+  color: #64748B;
+  margin: 0;
+  font-style: italic;
+}
+
+/* Botón de acción centrado y alineado perfectamente al ancho */
+.continue-turn-btn {
+  background: linear-gradient(135deg, #6B7FD7, #5A6EAF) !important;
+  color: #FFFFFF !important;
   text-align: center !important;
-  margin-right: 0 !important; /* Elimina márgenes chuecos */
-  border: 1px solid #1C2638;
+  font-size: 16px !important;
+  padding: 16px 24px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(107, 127, 215, 0.3) !important;
+  margin-bottom: 30px !important;
 }
 
-div[style*="border"] button:hover {
-  background: linear-gradient(135deg, #253145, #171E2B) !important;
+.continue-turn-btn:hover {
+  background: linear-gradient(135deg, #5A6EAF, #495C9E) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 25px rgba(107, 127, 215, 0.4) !important;
 }
 
-/* Ajustes para móviles */
+/* =========================================
+  ZONA DE EVALUACIÓN (BOTONES PREMIUM)
+   ========================================= */
+
+/* Tarjeta contenedora de la evaluación */
+.evaluation-card {
+  background: linear-gradient(to bottom right, #FDFBF7, #FFFFFF);
+  border: 1px solid #EBE5D9;
+  border-radius: 20px;
+  padding: 30px 24px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+  margin: 40px auto 10px auto;
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box; /* Asegura que el padding no rompa el ancho */
+}
+
+.evaluation-subtitle, 
+.evaluation-target {
+  color: #5E7290;
+  font-size: 15px;
+  margin: 4px 0;
+  text-align: center;
+}
+
+/* Grupo que junta el h3 y los 5 botones */
+.rating-group {
+  width: 100%;
+  margin-top: 24px;
+  text-align: center;
+}
+
+.rating-group h3 {
+  font-size: 16px;
+  color: #3A4A63;
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+/* Contenedor flex para alinear los números horizontalmente */
+.rating-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+}
+
+/* El botón circular individual para el 1 al 5 */
+.rating-btn {
+  flex: 1;
+  aspect-ratio: 1;
+  max-height: 52px;
+  border-radius: 50% !important; /* Fuerza la forma esférica */
+  border: 2px solid #E2E8F0 !important;
+  background: #F8FAFC !important;
+  color: #64748B !important;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  text-align: center !important;
+}
+
+.rating-btn:hover {
+  border-color: #CBD5E1 !important;
+  background: #F1F5F9 !important;
+  transform: translateY(-1px);
+}
+
+/* Clase dinámica que se activa al hacer clic */
+.rating-btn.active {
+  background: linear-gradient(135deg, #3A4A63, #253145) !important;
+  color: #FFFFFF !important;
+  border-color: #1C2638 !important;
+  box-shadow: 0 4px 12px rgba(37, 49, 69, 0.25) !important;
+  transform: scale(1.08) !important;
+}
+
+/* Botón grande final para enviar la evaluación */
+.submit-evaluation-btn {
+  background: linear-gradient(135deg, #8DA9C4, #7A96B3);
+  color: white;
+  border: none;
+  border-radius: 14px !important;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 16px 20px !important;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 6px 15px rgba(141, 169, 196, 0.25);
+  display: block !important;
+  width: 100% !important;
+  max-width: 450px !important;
+  margin: 32px auto 0 auto !important;
+  text-align: center !important; /* Centrado clásico de botón final */
+}
+
+.submit-evaluation-btn:hover {
+  background: linear-gradient(135deg, #7A96B3, #6B88A5);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(141, 169, 196, 0.35);
+}
+
+.evaluation-counter {
+  font-size: 13px;
+  color: #94A3B8;
+  margin-top: 14px;
+  text-align: center;
+}
+
+/* =========================================
+  AJUSTES PARA MÓVILES
+   ========================================= */
 @media (max-width: 600px) {
   main { margin: 10px; padding: 25px 20px; }
   h1 { font-size: 30px; }
+  .rating-buttons { gap: 4px; }
+  .rating-btn { font-size: 14px; }
+}
+
+/* =========================================
+   REPORTE DE RONDA ANTERIOR Y ANIMACIONES
+   ========================================= */
+
+.feedback-container-premium {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 500px;
+  box-sizing: border-box;
+  margin: 15px auto;
+  position: relative;
+}
+
+.feedback-badge-top {
+  position: absolute;
+  top: -10px;
+  left: 25px;
+  background: #64748B;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* --- ANIMACIÓN ÉPICA DE VICTORIA --- */
+.victory-banner-animate {
+  background: #DCFCE7;
+  color: #14532D;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 15px;
+  margin-bottom: 15px;
+  border: 1px solid #BBF7D0;
+  text-align: center;
+  
+  /* Llamada a las animaciones CSS */
+  animation: popIn 0.4s ease-out forwards, pulseGreen 2s infinite ease-in-out;
+}
+
+.try-again-banner {
+  background: #F1F5F9;
+  color: #475569;
+  padding: 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+/* Grilla limpia para que no sea una lista vertical aburrida */
+.summary-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 11fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.summary-stat-row {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.summary-stat-row span {
+  font-size: 11px;
+  color: #64748B;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.summary-stat-row strong {
+  font-size: 15px;
+  color: #1E293B;
+  margin-top: 2px;
+}
+
+.risk-effect-box-mini {
+  grid-column: 1 / -1;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #9A3412;
+  font-weight: 500;
+}
+
+.turn-time-footer {
+  font-size: 11.5px;
+  color: #94A3B8;
+  margin: 5px 0 0 0;
+  text-align: center;
+}
+
+/* =========================================
+  KEYFRAMES (LÓGICA DE LAS ANIMACIONES)
+   ========================================= */
+
+/* Efecto de entrada elástica */
+@keyframes popIn {
+  0% { transform: scale(0.9); opacity: 0; }
+  70% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Efecto de destello/pulso verde brillante */
+@keyframes pulseGreen {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+/* =========================================
+   TEXTOS INSTRUCTIVOS Y ETIQUETAS DE ESTADO
+   ========================================= */
+
+/* Estilo unificado para todas las descripciones de las pantallas */
+.instruction-text {
+  text-align: center;
+  color: #64748B; /* Gris azulado moderno, no negro plano */
+  font-weight: 500;
+  font-size: 15px;
+  max-width: 480px;
+  margin: 0 auto 25px auto;
+  line-height: 1.5;
+}
+
+/* Caja contenedora para las instrucciones de la mímica/trivia activa */
+.activity-instructions-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  padding: 16px 20px;
+  border-radius: 14px;
+  color: #334155;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  max-width: 500px;
+  margin: 15px auto 25px auto;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.01);
+  text-align: center;
+}
+
+/* Contenedor de la insignia de dificultad */
+
+.activity-meta {
+  margin-top: 5px; /* Quitamos el margen negativo y le damos espacio desde el título */
+  margin-bottom: 25px; /* Separación extra hacia la caja blanca de instrucciones */
+  display: flex;
+  justify-content: center;
+}
+
+/* Transforma el texto de dificultad en una píldora estética */
+.difficulty-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 50px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Título de la actividad con efecto flotante continuo */
+.activity-title-animate {
+  font-size: 24px !important;
+  background: linear-gradient(135deg, #3A4A63, #6B7FD7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 15px !important;
+  animation: floatTitle 3s ease-in-out infinite;
+}
+
+/* =========================================
+   DIVISOR HORIZONTAL DE LA ACTIVIDAD
+   ========================================= */
+
+.activity-header-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  width: 100%;
+  margin-top: 25px; /* Separación extra respecto a la tarjeta anterior */
+  margin-bottom: 5px;
+}
+
+/* Las líneas horizontales con degradado azulado pastel */
+.activity-header-divider::before,
+.activity-header-divider::after {
+  content: "";
+  flex: 1;
+  height: 2px; /* Un poquito más gruesa para darle presencia */
+  background: linear-gradient(to right, rgba(107, 127, 215, 0), rgba(107, 127, 215, 0.35), rgba(107, 127, 215, 0));
+  border-radius: 5px;
+}
+
+/* Variaciones de color dinámicas con ANIMACIONES ÚNICAS */
+.difficulty-pill.soft {
+  background-color: #DCFCE7;
+  color: #14532D;
+  border: 1px solid #BBF7D0;
+  animation: softPulse 2.5s infinite ease-in-out;
+}
+
+.difficulty-pill.medium {
+  background-color: #FEF3C7;
+  color: #78350F;
+  border: 1px solid #FDE68A;
+  animation: mediumPulse 2s infinite ease-in-out;
+}
+
+.difficulty-pill.deep {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+  animation: deepPulse 1.5s infinite ease-in-out; /* Pulso más rápido por ser difícil */
+}
+
+/* =========================================
+   KEYFRAMES DE ACTIVIDAD Y DIFICULTAD
+   ========================================= */
+
+@keyframes floatTitle {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); filter: drop-shadow(0 4px 6px rgba(107, 127, 215, 0.2)); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes softPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+@keyframes mediumPulse {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+@keyframes deepPulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+  50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* =========================================
+   VENTANA EMERGENTE TEMPORAL (TOAST POPUP)
+   ========================================= */
+
+.game-toast-popup {
+  position: fixed;
+  top: 25px; /* Aparece en la parte superior central de la pantalla del celular */
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #3A4A63, #253145);
+  color: #FFFFFF;
+  padding: 14px 24px;
+  border-radius: 50px; /* Bordes ovalados tipo píldora moderna */
+  box-shadow: 0 10px 30px rgba(37, 49, 69, 0.4);
+  z-index: 9999; /* Asegura que flote por encima de cualquier otra tarjeta */
+  width: 90%;
+  max-width: 400px;
+  box-sizing: border-box;
+  border: 1px solid #1C2638;
+  
+  /* Animación elástica de entrada */
+  animation: slideDownPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.game-toast-popup p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+
+/* Animación elástica que la hace caer suavemente desde arriba */
+@keyframes slideDownPop {
+  0% {
+    top: -50px;
+    opacity: 0;
+  }
+  100% {
+    top: 25px;
+    opacity: 1;
+  }
 }
